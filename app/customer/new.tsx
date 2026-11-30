@@ -5,7 +5,17 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { createMedicineRequest } from '../../src/api/requests'
 import { ApiError } from '../../src/api/http'
 import { usePhoneLocation, validPoint } from '../../src/components/useLocation'
-import { Button, Field, Notice, colors } from '../../src/components/ui'
+import {
+  AnimatedEntrance,
+  BrutalCard,
+  Button,
+  Field,
+  Notice,
+  PulseDot,
+  SectionLabel,
+  colors,
+  monoFont,
+} from '../../src/components/ui'
 
 const suggestions = ['Paracetamol', 'Amoxicillin', 'Cetirizine', 'Ibuprofen', 'Azithromycin', 'ORS']
 
@@ -59,31 +69,106 @@ export default function NewRequest() {
   }
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
-      <Text style={{ color: colors.muted }}>The same list is forwarded to every pharmacy found around this location.</Text>
-      <Field label="Medicine name" value={name} onChangeText={setName} />
-      <Button label="Add medicine" onPress={() => addMedicine(name)} disabled={!name.trim()} />
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {suggestions.map((suggestion) => (
-          <Button key={suggestion} label={suggestion} tone="ghost" onPress={() => addMedicine(suggestion)} />
-        ))}
-      </View>
+    <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }}>
+      <AnimatedEntrance index={0}>
+        <BrutalCard>
+          <Text style={{ color: colors.muted, fontSize: 14, lineHeight: 21 }}>
+            The same list is forwarded to every pharmacy found around this location.
+          </Text>
+        </BrutalCard>
+      </AnimatedEntrance>
+
+      <AnimatedEntrance index={1}>
+        <BrutalCard style={{ gap: 12 }}>
+          <SectionLabel label="Add medicine" />
+          <Field label="Medicine name" value={name} onChangeText={setName} placeholder="e.g. Paracetamol 500mg" />
+          <Button label="+ Add medicine" tone="dark" onPress={() => addMedicine(name)} disabled={!name.trim()} />
+          <View style={{ gap: 6, marginTop: 4 }}>
+            <Text style={{ fontSize: 11, fontWeight: '600', color: colors.muted, letterSpacing: 1.1, textTransform: 'uppercase' }}>
+              Quick picks
+            </Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {suggestions.map((suggestion) => (
+                <Button key={suggestion} compact label={`+ ${suggestion}`} tone="ghost" onPress={() => addMedicine(suggestion)} />
+              ))}
+            </View>
+          </View>
+        </BrutalCard>
+      </AnimatedEntrance>
+
+      {medicines.length > 0 ? <SectionLabel label={`List (${medicines.length})`} /> : null}
+
       {medicines.map((medicine, index) => (
-        <View key={medicine.medicineName} style={{ backgroundColor: colors.card, borderRadius: 16, padding: 12, gap: 8 }}>
-          <Text style={{ fontWeight: '700' }}>{medicine.medicineName}</Text>
-          <Field label="Quantity" value={medicine.quantity} keyboard="numeric" onChangeText={(value) => setMedicines((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, quantity: value } : item))} />
-          <Field label="Dosage, optional" value={medicine.dosage} onChangeText={(value) => setMedicines((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, dosage: value } : item))} />
-          <Button label="Remove" tone="ghost" onPress={() => setMedicines((current) => current.filter((_, itemIndex) => itemIndex !== index))} />
-        </View>
+        <AnimatedEntrance key={medicine.medicineName} index={index}>
+          <BrutalCard style={{ gap: 10 }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+              <Text style={{ fontWeight: '600', fontSize: 16, color: colors.ink, flex: 1, letterSpacing: -0.2 }}>
+                {medicine.medicineName}
+              </Text>
+              <Button
+                compact
+                label="Remove ×"
+                tone="danger"
+                onPress={() => setMedicines((current) => current.filter((_, itemIndex) => itemIndex !== index))}
+              />
+            </View>
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <View style={{ flex: 1 }}>
+                <Field
+                  label="Quantity"
+                  value={medicine.quantity}
+                  keyboard="numeric"
+                  onChangeText={(value) => setMedicines((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, quantity: value } : item))}
+                />
+              </View>
+              <View style={{ flex: 2 }}>
+                <Field
+                  label="Dosage (opt)"
+                  value={medicine.dosage}
+                  placeholder="e.g. 500mg"
+                  onChangeText={(value) => setMedicines((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, dosage: value } : item))}
+                />
+              </View>
+            </View>
+          </BrutalCard>
+        </AnimatedEntrance>
       ))}
-      <View style={{ backgroundColor: colors.card, borderRadius: 16, padding: 12, gap: 8 }}>
-        <Text style={{ fontWeight: '700' }}>Current location · {location.status}</Text>
-        <Text style={{ color: colors.muted }}>{location.message}</Text>
-        {location.point ? <Text>{location.point.latitude.toFixed(5)}, {location.point.longitude.toFixed(5)}</Text> : null}
-        <Button label={location.point ? 'Retry location' : 'Use my location'} tone="ghost" onPress={() => void location.capture()} disabled={location.status === 'loading'} />
-      </View>
-      {(error || mutation.isError) ? <Notice text={error || (mutation.error instanceof ApiError ? mutation.error.message : 'The request could not be created.')} /> : null}
-      <Button label={mutation.isPending ? 'Submitting…' : 'Submit one request'} onPress={submit} disabled={mutation.isPending || !location.point || medicines.length === 0} />
+
+      <AnimatedEntrance index={2}>
+        <BrutalCard backgroundColor={location.point ? colors.okBg : colors.card} style={{ gap: 10 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Text style={{ fontWeight: '600', fontSize: 15, color: colors.ink, letterSpacing: -0.2 }}>
+              Location · {location.status}
+            </Text>
+            <PulseDot
+              color={location.point ? colors.sage : location.status === 'loading' ? colors.gold : colors.terracotta}
+              active={location.status === 'loading' || !!location.point}
+            />
+          </View>
+          <Text style={{ color: colors.muted, fontSize: 14, lineHeight: 20 }}>{location.message}</Text>
+          {location.point ? (
+            <Text style={{ color: colors.ink, fontFamily: monoFont, fontSize: 13 }}>
+              {location.point.latitude.toFixed(5)}, {location.point.longitude.toFixed(5)}
+            </Text>
+          ) : null}
+          <Button
+            label={location.point ? 'Retry location' : 'Use my location'}
+            tone="ghost"
+            onPress={() => void location.capture()}
+            disabled={location.status === 'loading'}
+          />
+        </BrutalCard>
+      </AnimatedEntrance>
+
+      {(error || mutation.isError) ? (
+        <Notice text={error || (mutation.error instanceof ApiError ? mutation.error.message : 'The request could not be created.')} />
+      ) : null}
+
+      <Button
+        label={mutation.isPending ? 'Submitting…' : 'Submit request'}
+        onPress={submit}
+        disabled={mutation.isPending || !location.point || medicines.length === 0}
+      />
     </ScrollView>
   )
 }

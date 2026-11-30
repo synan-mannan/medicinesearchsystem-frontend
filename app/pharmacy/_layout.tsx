@@ -1,7 +1,6 @@
 import { Stack, useRouter } from 'expo-router'
-import { Pressable, Text } from 'react-native'
 import { useAuth } from '../../src/auth/AuthProvider'
-import { colors } from '../../src/components/ui'
+import { SignOutButton, navigationTheme } from '../../src/components/ui'
 
 export default function PharmacyLayout() {
   const { signOut } = useAuth()
@@ -9,17 +8,17 @@ export default function PharmacyLayout() {
   return (
     <Stack
       screenOptions={{
-        headerStyle: { backgroundColor: colors.forest },
-        headerTintColor: '#f6f1e7',
-        contentStyle: { backgroundColor: colors.paper },
+        ...navigationTheme,
         headerRight: () => (
-          <Pressable onPress={() => { void signOut().then(() => router.replace('/login')) }}>
-            <Text style={{ color: '#f6f1e7', fontWeight: '700' }}>Sign out</Text>
-          </Pressable>
+          <SignOutButton
+            onPress={() => {
+              void signOut().then(() => router.replace('/login'))
+            }}
+          />
         ),
       }}
     >
-      <Stack.Screen name="index" options={{ title: 'Incoming' }} />
+      <Stack.Screen name="index" options={{ title: 'Inbox' }} />
     </Stack>
   )
 }

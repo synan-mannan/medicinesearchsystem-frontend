@@ -5,7 +5,18 @@ import { registerCustomer, registerPharmacy } from '../src/api/auth'
 import { ApiError } from '../src/api/http'
 import { useAuth } from '../src/auth/AuthProvider'
 import { usePhoneLocation, validPoint } from '../src/components/useLocation'
-import { Button, Field, Notice, colors } from '../src/components/ui'
+import {
+  AnimatedEntrance,
+  BrutalCard,
+  Button,
+  Field,
+  Notice,
+  PulseDot,
+  ScreenTitle,
+  SectionLabel,
+  colors,
+  monoFont,
+} from '../src/components/ui'
 
 export default function RegisterScreen() {
   const { establish } = useAuth()
@@ -42,31 +53,75 @@ export default function RegisterScreen() {
   }
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 20, gap: 12 }}>
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        <Button label="Customer" tone={role === 'CUSTOMER' ? 'primary' : 'ghost'} onPress={() => setRole('CUSTOMER')} />
-        <Button label="Pharmacy" tone={role === 'PHARMACY' ? 'primary' : 'ghost'} onPress={() => setRole('PHARMACY')} />
-      </View>
-      <Field label="Name" value={form.name} onChangeText={set('name')} />
-      <Field label="Email" value={form.email} onChangeText={set('email')} keyboard="email-address" />
-      <Field label="Password" value={form.password} onChangeText={set('password')} secure />
-      {role === 'PHARMACY' ? (
-        <>
-          <Field label="Phone" value={form.phone} onChangeText={set('phone')} />
-          <Field label="Address" value={form.address} onChangeText={set('address')} />
-          <Field label="City" value={form.city} onChangeText={set('city')} />
-          <Field label="State" value={form.state} onChangeText={set('state')} />
-          <Field label="PIN code" value={form.pincode} onChangeText={set('pincode')} />
-        </>
-      ) : null}
-      <View style={{ backgroundColor: colors.card, borderRadius: 18, padding: 14, gap: 8 }}>
-        <Text style={{ fontWeight: '700', color: colors.ink }}>Current location</Text>
-        <Text style={{ color: colors.muted }}>{location.message}</Text>
-        {location.point ? <Text>{location.point.latitude.toFixed(5)}, {location.point.longitude.toFixed(5)}</Text> : null}
-        <Button label={location.point ? 'Retry location' : 'Use my location'} tone="ghost" onPress={() => void location.capture()} disabled={location.status === 'loading'} />
-      </View>
+    <ScrollView contentContainerStyle={{ padding: 20, gap: 16, paddingBottom: 40 }}>
+      <ScreenTitle
+        tag="Account"
+        title="Join the network."
+        subtitle="Select your role and lock your coordinates to start."
+      />
+
+      <AnimatedEntrance index={1}>
+        <BrutalCard style={{ gap: 12 }}>
+          <SectionLabel label="Account role" />
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <View style={{ flex: 1 }}>
+              <Button label="Customer" tone={role === 'CUSTOMER' ? 'acid' : 'ghost'} onPress={() => setRole('CUSTOMER')} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Button label="Pharmacy" tone={role === 'PHARMACY' ? 'acid' : 'ghost'} onPress={() => setRole('PHARMACY')} />
+            </View>
+          </View>
+        </BrutalCard>
+      </AnimatedEntrance>
+
+      <AnimatedEntrance index={2}>
+        <BrutalCard style={{ gap: 12 }}>
+          <SectionLabel label={role === 'PHARMACY' ? 'Pharmacy profile' : 'Customer details'} />
+          <Field label="Name" value={form.name} onChangeText={set('name')} />
+          <Field label="Email" value={form.email} onChangeText={set('email')} keyboard="email-address" />
+          <Field label="Password" value={form.password} onChangeText={set('password')} secure placeholder="Min. 12 characters" />
+          {role === 'PHARMACY' ? (
+            <>
+              <Field label="Phone" value={form.phone} onChangeText={set('phone')} />
+              <Field label="Address" value={form.address} onChangeText={set('address')} />
+              <Field label="City" value={form.city} onChangeText={set('city')} />
+              <Field label="State" value={form.state} onChangeText={set('state')} />
+              <Field label="PIN code" value={form.pincode} onChangeText={set('pincode')} />
+            </>
+          ) : null}
+        </BrutalCard>
+      </AnimatedEntrance>
+
+      <AnimatedEntrance index={3}>
+        <BrutalCard backgroundColor={location.point ? colors.okBg : colors.card} style={{ gap: 10 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Text style={{ fontWeight: '600', color: colors.ink, fontSize: 15, letterSpacing: -0.2 }}>
+              Location
+            </Text>
+            <PulseDot
+              color={location.point ? colors.sage : location.status === 'loading' ? colors.gold : colors.terracotta}
+              active={location.status === 'loading' || !!location.point}
+            />
+          </View>
+          <Text style={{ color: colors.muted, fontSize: 14, lineHeight: 20 }}>{location.message}</Text>
+          {location.point ? (
+            <Text style={{ color: colors.ink, fontFamily: monoFont, fontSize: 13 }}>
+              {location.point.latitude.toFixed(5)}, {location.point.longitude.toFixed(5)}
+            </Text>
+          ) : null}
+          <Button
+            label={location.point ? 'Retry location' : 'Use my location'}
+            tone="ghost"
+            onPress={() => void location.capture()}
+            disabled={location.status === 'loading'}
+          />
+        </BrutalCard>
+      </AnimatedEntrance>
+
       {error ? <Notice text={error} /> : null}
-      <Button label={pending ? 'Creating…' : 'Create account'} onPress={() => void submit()} disabled={pending || !location.point} />
+      <AnimatedEntrance index={4}>
+        <Button label={pending ? 'Creating…' : 'Create account'} onPress={() => void submit()} disabled={pending || !location.point} />
+      </AnimatedEntrance>
     </ScrollView>
   )
 }

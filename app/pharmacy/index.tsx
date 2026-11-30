@@ -1,11 +1,23 @@
 import { useCallback, useEffect, useState } from 'react'
-import { ScrollView, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { getIncomingRequests, getPharmacyHistory, getPharmacyRequest, submitPharmacyResponse } from '../../src/api/pharmacies'
 import { ApiError } from '../../src/api/http'
 import type { PharmacyResponse, RealtimeEvent, RoutedRequest } from '../../src/api/types'
 import { useAuth } from '../../src/auth/AuthProvider'
-import { Badge, Button, Field, Notice, colors } from '../../src/components/ui'
+import {
+  AnimatedEntrance,
+  Badge,
+  BrutalCard,
+  Button,
+  Field,
+  Notice,
+  Expand,
+  PulseDot,
+  SectionLabel,
+  colors,
+  monoFont,
+} from '../../src/components/ui'
 import { normalizeRouted } from '../../src/domain/normalize'
 import { useRealtimeTopic } from '../../src/realtime/socket'
 
@@ -40,6 +52,10 @@ export default function PharmacyInbox() {
       setIncoming((current) => current.some((item) => item.requestId === routed.requestId) ? current : [routed, ...current])
       setToast(`Request ${routed.medicineRequestId} arrived`)
     }
+    if (event.eventType === 'REQUEST_CLOSED') {
+      setIncoming((current) => current.map((item) => item.medicineRequestId === Number(event.requestId) ? { ...item, status: 'CLOSED' } : item))
+      setToast(`Request ${event.requestId} closed`)
+    }
     if (event.eventType === 'PHARMACY_RESPONSE_UPDATED' && event.pharmacyResponse?.requestId) {
       const pharmacyRequestId = event.pharmacyResponse.requestId
       setIncoming((current) => current.map((item) => item.requestId === pharmacyRequestId ? { ...item, status: 'RESPONDED' } : item))
@@ -68,7 +84,7 @@ export default function PharmacyInbox() {
   }
 
   async function send(request: RoutedRequest, mode: 'all' | 'chosen' | 'reject') {
-    if (submittingId != null || request.status === 'RESPONDED') return
+    if (submittingId != null || request.status === 'RESPONDED' || request.status === 'CLOSED') return
     if (request.items.some((item) => item.requestItemId == null)) {
       setError('This request is missing medicine identifiers, so it cannot be answered yet.')
       return
@@ -96,56 +112,102 @@ export default function PharmacyInbox() {
   }
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-        <Text style={{ color: colors.muted, flex: 1 }}>{pending.length} waiting. New requests appear without leaving this screen.</Text>
-        <Badge value={connection} />
-      </View>
+    <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }}>
+      <AnimatedEntrance index={0}>
+        <BrutalCard style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+          <View style={{ flex: 1, gap: 6 }}>
+            <Text style={{ color: colors.muted, fontSize: 11, fontWeight: '600', letterSpacing: 1.3, textTransform: 'uppercase' }}>
+              Queue
+            </Text>
+            <Text style={{ color: colors.ink, fontWeight: '500', fontSize: 15, lineHeight: 21 }}>
+              {pending.length} waiting. New requests appear on this screen.
+            </Text>
+          </View>
+          <Badge value={connection} />
+        </BrutalCard>
+      </AnimatedEntrance>
+
       {toast ? <Notice tone="ok" text={toast} /> : null}
       {message ? <Notice tone="ok" text={message} /> : null}
       {error ? <Notice text={error} /> : null}
-      {incomingQuery.isError ? <Notice text={incomingQuery.error instanceof ApiError ? incomingQuery.error.message : 'The queue could not be loaded.'} /> : null}
-      {pending.length === 0 && !incomingQuery.isLoading ? <Text style={{ color: colors.muted }}>No pending requests.</Text> : null}
-      {pending.map((request) => {
+      {incomingQuery.isError ? (
+        <Notice text={incomingQuery.error instanceof ApiError ? incomingQuery.error.message : 'The queue could not be loaded.'} />
+      ) : null}
+
+      <SectionLabel label={`Incoming (${pending.length})`} />
+
+      {pending.length === 0 && !incomingQuery.isLoading ? (
+        <BrutalCard style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <PulseDot color={colors.sage} active size={7} />
+          <Text style={{ color: colors.muted, fontSize: 14, lineHeight: 20, flex: 1 }}>
+            No pending requests. Listening for new ones.
+          </Text>
+        </BrutalCard>
+      ) : null}
+
+      {pending.map((request, index) => {
         const open = openId === request.requestId
         const draft = drafts[request.requestId] ?? {}
         return (
-          <View key={request.requestId} style={{ backgroundColor: colors.card, borderRadius: 18, padding: 14, gap: 8 }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-              <Text style={{ fontWeight: '700' }}>Request {request.medicineRequestId}</Text>
-              <Badge value={request.status} />
-            </View>
-            <Text style={{ color: colors.muted }}>Customer {request.latitude ?? '—'}, {request.longitude ?? '—'}{request.distanceMeters != null ? ` · ${Math.round(request.distanceMeters)} m` : ''}</Text>
-            {!open ? <Button label="Review medicines" onPress={() => void openRequest(request)} /> : null}
-            {open ? request.items.map((item) => (
-              <Field
-                key={item.requestItemId ?? item.medicineName}
-                label={`${item.medicineName} requested ${item.quantity}`}
-                value={draft[item.requestItemId ?? 0] ?? '0'}
-                keyboard="numeric"
-                onChangeText={(value) => setDrafts((current) => ({ ...current, [request.requestId]: { ...draft, [item.requestItemId ?? 0]: value } }))}
-              />
-            )) : null}
-            {open ? <Field label="Rejection note, optional" value={remarks} onChangeText={setRemarks} /> : null}
-            {open ? (
-              <View style={{ gap: 8 }}>
-                <Button label="Accept completely" onPress={() => void send(request, 'all')} disabled={submittingId === request.requestId} />
-                <Button label="Accept these quantities" tone="ghost" onPress={() => void send(request, 'chosen')} disabled={submittingId === request.requestId} />
-                <Button label="Reject" tone="danger" onPress={() => void send(request, 'reject')} disabled={submittingId === request.requestId} />
+          <AnimatedEntrance key={request.requestId} index={index + 1}>
+            <BrutalCard style={{ gap: 10 }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                <Text style={{ fontWeight: '600', fontSize: 16, color: colors.ink, letterSpacing: -0.2 }}>
+                  Request {request.medicineRequestId}
+                </Text>
+                <Badge value={request.status} />
               </View>
-            ) : null}
-          </View>
+              <Text style={{ color: colors.muted, fontFamily: monoFont, fontSize: 12 }}>
+                {request.latitude ?? '—'}, {request.longitude ?? '—'}
+                {request.distanceMeters != null ? ` · ${Math.round(request.distanceMeters)} m` : ''}
+              </Text>
+              {!open ? (
+                <Button label="Review medicines" tone="ghost" onPress={() => void openRequest(request)} />
+              ) : null}
+              <Expand visible={open}>
+                <View style={{ gap: 10, paddingTop: 4 }}>
+              {request.items.map((item) => (
+                <Field
+                  key={item.requestItemId ?? item.medicineName}
+                  label={`${item.medicineName} (requested ${item.quantity})`}
+                  value={draft[item.requestItemId ?? 0] ?? '0'}
+                  keyboard="numeric"
+                  onChangeText={(value) => setDrafts((current) => ({ ...current, [request.requestId]: { ...draft, [item.requestItemId ?? 0]: value } }))}
+                />
+              ))}
+              <Field label="Rejection note, optional" value={remarks} onChangeText={setRemarks} placeholder="Reason if unavailable" />
+                <View style={{ gap: 8, marginTop: 4 }}>
+                  <Button label="Accept completely" onPress={() => void send(request, 'all')} disabled={submittingId === request.requestId} />
+                  <Button label="Accept these quantities" tone="ghost" onPress={() => void send(request, 'chosen')} disabled={submittingId === request.requestId} />
+                  <Button label="Reject" tone="danger" onPress={() => void send(request, 'reject')} disabled={submittingId === request.requestId} />
+                </View>
+                </View>
+              </Expand>
+            </BrutalCard>
+          </AnimatedEntrance>
         )
       })}
-      <Text style={{ fontSize: 22, fontWeight: '600' }}>Your answers</Text>
-      {history.map((response) => (
-        <View key={`${response.responseId}-${response.pharmacyRequestId}`} style={{ backgroundColor: colors.card, borderRadius: 18, padding: 14, gap: 4 }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            <Text style={{ fontWeight: '700' }}>Request {response.medicineRequestId}</Text>
-            <Badge value={response.status === 'UNAVAILABLE' ? 'REJECTED' : response.status} />
-          </View>
-          {response.items.map((item) => <Text key={item.requestItemId}>{item.medicineName}: {item.availableQuantity} of {item.requestedQuantity}</Text>)}
-        </View>
+
+      <SectionLabel label="Your answers" />
+
+      {history.map((response, index) => (
+        <AnimatedEntrance key={`${response.responseId}-${response.pharmacyRequestId}`} index={index}>
+          <BrutalCard style={{ gap: 6 }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+              <Text style={{ fontWeight: '600', fontSize: 15, color: colors.ink, letterSpacing: -0.2 }}>
+                Request {response.medicineRequestId}
+              </Text>
+              <Badge value={response.status === 'UNAVAILABLE' ? 'REJECTED' : response.status} />
+            </View>
+            <View style={{ borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.subtleLine, paddingTop: 10, gap: 4 }}>
+              {response.items.map((item) => (
+                <Text key={item.requestItemId} style={{ fontSize: 14, color: colors.ink }}>
+                  {item.medicineName}: {item.availableQuantity} of {item.requestedQuantity}
+                </Text>
+              ))}
+            </View>
+          </BrutalCard>
+        </AnimatedEntrance>
       ))}
     </ScrollView>
   )

@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, type ComponentType, type Ref } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { WebView, type WebViewProps } from 'react-native-webview'
-
-const LeafletView = WebView as unknown as ComponentType<WebViewProps & { ref?: Ref<WebView> }>
 import type { PharmacyResponse } from '../api/types'
-import { colors } from '../components/ui'
+import { BrutalCard, colors, monoFont } from '../components/ui'
 import type { RoutePlan } from './osrm'
 import { leafletDocument } from './leafletHtml'
+
+const LeafletView = WebView as unknown as ComponentType<WebViewProps & { ref?: Ref<WebView> }>
 
 export function TrackingMap({
   latitude,
@@ -46,7 +46,7 @@ export function TrackingMap({
   }, [payload])
 
   return (
-    <View style={styles.wrap}>
+    <BrutalCard style={styles.wrap}>
       <LeafletView
         ref={webRef}
         originWhitelist={['*']}
@@ -55,22 +55,54 @@ export function TrackingMap({
         style={styles.map}
       />
       <View style={styles.note}>
-        <Text style={styles.noteText}>Green is a full accept. Gold is a partial accept. Rejected pharmacies stay off the map.</Text>
-        {pharmacies.length === 0 ? <Text style={styles.noteText}>No pharmacy has accepted yet.</Text> : null}
-        {routeError ? <Text style={styles.noteText} onPress={onRetry}>{routeError} Tap to retry the road route.</Text> : null}
-        {route && route.distanceMeters > 0 ? (
-          <Text style={styles.noteText}>
-            {(route.distanceMeters / 1000).toFixed(1)} km · {Math.round(route.durationSeconds / 60)} min
+        <Text style={styles.noteText}>
+          Green is a full accept. Gold is partial. Rejected pharmacies stay off the map.
+        </Text>
+        {pharmacies.length === 0 ? <Text style={styles.noteSub}>No pharmacy has accepted yet.</Text> : null}
+        {routeError ? (
+          <Text style={[styles.noteSub, { color: colors.terracotta, fontWeight: '800' }]} onPress={onRetry}>
+            {routeError} Tap to retry the road route.
           </Text>
         ) : null}
+        {route && route.distanceMeters > 0 ? (
+          <View style={styles.routePill}>
+            <Text style={styles.routePillText}>
+              {(route.distanceMeters / 1000).toFixed(1)} KM · {Math.round(route.durationSeconds / 60)} MIN
+            </Text>
+          </View>
+        ) : null}
       </View>
-    </View>
+    </BrutalCard>
   )
 }
 
 const styles = StyleSheet.create({
-  wrap: { height: 360, borderRadius: 22, overflow: 'hidden', backgroundColor: colors.card },
+  wrap: { height: 370, padding: 0, overflow: 'hidden', gap: 0 },
   map: { flex: 1, backgroundColor: colors.paper },
-  note: { position: 'absolute', left: 10, right: 10, bottom: 10, backgroundColor: 'rgba(251,247,240,0.94)', borderRadius: 14, padding: 10, gap: 4 },
-  noteText: { color: colors.ink, fontSize: 13 },
+  note: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.subtleLine,
+    backgroundColor: colors.card,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    gap: 4,
+  },
+  noteText: {
+    color: colors.muted,
+    fontSize: 12,
+    lineHeight: 17,
+  },
+  noteSub: {
+    color: colors.muted,
+    fontSize: 12,
+  },
+  routePill: {
+    alignSelf: 'flex-start',
+    marginTop: 4,
+  },
+  routePillText: {
+    color: colors.ink,
+    fontFamily: monoFont,
+    fontSize: 12,
+  },
 })

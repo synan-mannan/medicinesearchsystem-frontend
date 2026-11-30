@@ -4,7 +4,16 @@ import { Link, useRouter } from 'expo-router'
 import { login } from '../src/api/auth'
 import { ApiError } from '../src/api/http'
 import { useAuth } from '../src/auth/AuthProvider'
-import { Button, Field, Notice, ScreenTitle, colors } from '../src/components/ui'
+import {
+  AnimatedEntrance,
+  BrutalCard,
+  Button,
+  Field,
+  Notice,
+  ScreenTitle,
+  SectionLabel,
+  colors,
+} from '../src/components/ui'
 
 export default function LoginScreen() {
   const { establish } = useAuth()
@@ -29,17 +38,46 @@ export default function LoginScreen() {
   }
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 20, gap: 16 }}>
-      <ScreenTitle title="Find the pharmacies that can fill the list." subtitle="One request reaches every nearby pharmacy. The map draws the road through each one that accepts." />
-      <View style={{ backgroundColor: colors.card, borderRadius: 22, padding: 16, gap: 12 }}>
-        <Field label="Email" value={email} onChangeText={setEmail} keyboard="email-address" />
-        <Field label="Password" value={password} onChangeText={setPassword} secure />
-        {error ? <Notice text={error} /> : null}
-        <Button label={pending ? 'Signing in…' : 'Sign in'} onPress={() => void submit()} disabled={pending || !email || !password} />
-        <Link href="/register" asChild>
-          <Pressable><Text style={{ color: colors.forest, fontWeight: '700' }}>Create a customer or pharmacy account</Text></Pressable>
-        </Link>
-      </View>
+    <ScrollView contentContainerStyle={{ padding: 20, gap: 18, paddingBottom: 40 }}>
+      <ScreenTitle
+        tag="Dispatch"
+        title="Find the pharmacies that can fill the list."
+        subtitle="One request reaches every nearby pharmacy. The map draws the road through each one that accepts."
+      />
+
+      <AnimatedEntrance index={1}>
+        <BrutalCard style={{ padding: 18, gap: 14 }}>
+          <SectionLabel label="Credentials" />
+          <Field label="Email" value={email} onChangeText={setEmail} keyboard="email-address" placeholder="you@example.com" />
+          <Field label="Password" value={password} onChangeText={setPassword} secure placeholder="••••••••••••" />
+          {error ? <Notice text={error} /> : null}
+          <View style={{ marginTop: 4 }}>
+            <Button
+              label={pending ? 'Signing in…' : 'Sign in'}
+              onPress={() => void submit()}
+              disabled={pending || !email || !password}
+            />
+          </View>
+        </BrutalCard>
+      </AnimatedEntrance>
+
+      <AnimatedEntrance index={2}>
+        <BrutalCard>
+          <Link href="/register" asChild>
+            <Pressable style={({ pressed }) => ({ opacity: pressed ? 0.55 : 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 })}>
+              <View style={{ flex: 1, gap: 4 }}>
+                <Text style={{ color: colors.ink, fontWeight: '600', fontSize: 15, letterSpacing: -0.2 }}>
+                  New to the network
+                </Text>
+                <Text style={{ color: colors.muted, fontSize: 14, lineHeight: 20 }}>
+                  Create a customer or pharmacy account
+                </Text>
+              </View>
+              <Text style={{ color: colors.ink, fontWeight: '600', fontSize: 14 }}>Join</Text>
+            </Pressable>
+          </Link>
+        </BrutalCard>
+      </AnimatedEntrance>
     </ScrollView>
   )
 }
