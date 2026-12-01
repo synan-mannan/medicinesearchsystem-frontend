@@ -317,7 +317,7 @@ export function Field({
   value: string
   onChangeText: (value: string) => void
   secure?: boolean
-  keyboard?: 'default' | 'email-address' | 'numeric'
+  keyboard?: 'default' | 'email-address' | 'numeric' | 'phone-pad'
   placeholder?: string
 }) {
   const focus = useMotion(0)

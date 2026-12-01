@@ -43,8 +43,10 @@ export interface PharmacyResponse {
   medicineRequestId?: number
   status: string
   pharmacyName: string
+  customerName?: string
   pharmacyAddress?: string
   pharmacyPhone?: string
+  customerPhone?: string
   pharmacyEmail?: string
   latitude: number | null
   longitude: number | null
@@ -88,6 +90,8 @@ export interface RoutedRequest {
   status: string
   distanceMeters?: number | null
   customerId?: number
+  customerName?: string
+  customerPhone?: string
   latitude?: number | null
   longitude?: number | null
   items: MedicineItem[]
@@ -138,8 +142,10 @@ export interface RawPharmacyResponse {
   medicineRequestId?: number
   status?: string
   pharmacyName?: string
+  customerName?: string
   pharmacyAddress?: string
   pharmacyPhone?: string
+  customerPhone?: string
   pharmacyEmail?: string
   pharmacyLatitude?: number | null
   pharmacyLongitude?: number | null
@@ -176,6 +182,8 @@ export interface RawRoutedRequest {
   status?: string
   distanceMeters?: number | null
   customerId?: number
+  customerName?: string
+  customerPhone?: string
   latitude?: number | null
   longitude?: number | null
   items?: RawMedicineItem[]

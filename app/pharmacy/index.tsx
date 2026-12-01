@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { getIncomingRequests, getPharmacyHistory, getPharmacyRequest, submitPharmacyResponse } from '../../src/api/pharmacies'
 import { ApiError } from '../../src/api/http'
@@ -50,7 +50,7 @@ export default function PharmacyInbox() {
       const routed = normalizeRouted(event.pharmacyRequest, event.timestamp)
       if (!routed) return
       setIncoming((current) => current.some((item) => item.requestId === routed.requestId) ? current : [routed, ...current])
-      setToast(`Request ${routed.medicineRequestId} arrived`)
+      setToast(`Request from ${routed.customerName || 'a customer'} arrived`)
     }
     if (event.eventType === 'REQUEST_CLOSED') {
       setIncoming((current) => current.map((item) => item.medicineRequestId === Number(event.requestId) ? { ...item, status: 'CLOSED' } : item))
@@ -102,7 +102,7 @@ export default function PharmacyInbox() {
       })))
       setIncoming((current) => current.map((item) => item.requestId === request.requestId ? { ...item, status: 'RESPONDED' } : item))
       setHistory((current) => [saved, ...current.filter((item) => item.pharmacyRequestId !== saved.pharmacyRequestId)])
-      setMessage(`Request ${request.medicineRequestId} saved as ${saved.status}.`)
+      setMessage(`Request from ${request.customerName || 'the customer'} saved as ${saved.status}.`)
       setOpenId(null)
     } catch (caught) {
       setError(caught instanceof ApiError ? caught.message : 'The response was not saved.')
@@ -152,8 +152,8 @@ export default function PharmacyInbox() {
           <AnimatedEntrance key={request.requestId} index={index + 1}>
             <BrutalCard style={{ gap: 10 }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                <Text style={{ fontWeight: '600', fontSize: 16, color: colors.ink, letterSpacing: -0.2 }}>
-                  Request {request.medicineRequestId}
+                <Text style={{ fontWeight: '600', fontSize: 16, color: colors.ink, letterSpacing: -0.2, flex: 1 }}>
+                  Request from {request.customerName || 'a customer'}
                 </Text>
                 <Badge value={request.status} />
               </View>
@@ -194,8 +194,8 @@ export default function PharmacyInbox() {
         <AnimatedEntrance key={`${response.responseId}-${response.pharmacyRequestId}`} index={index}>
           <BrutalCard style={{ gap: 6 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-              <Text style={{ fontWeight: '600', fontSize: 15, color: colors.ink, letterSpacing: -0.2 }}>
-                Request {response.medicineRequestId}
+              <Text style={{ fontWeight: '600', fontSize: 15, color: colors.ink, letterSpacing: -0.2, flex: 1 }}>
+                Request from {response.customerName || 'a customer'}
               </Text>
               <Badge value={response.status === 'UNAVAILABLE' ? 'REJECTED' : response.status} />
             </View>
@@ -206,11 +206,26 @@ export default function PharmacyInbox() {
                 </Text>
               ))}
             </View>
+            {response.status === 'COMPLETE' || response.status === 'PARTIAL' ? (
+              <Button
+                label={response.customerPhone ? 'Call customer' : 'No customer number'}
+                tone="ghost"
+                onPress={() => void callPhone(response.customerPhone)}
+                disabled={!response.customerPhone}
+              />
+            ) : null}
           </BrutalCard>
         </AnimatedEntrance>
       ))}
     </ScrollView>
   )
+}
+
+function callPhone(phone?: string | null) {
+  if (!phone) return
+  const number = phone.replace(/[^\d+]/g, '')
+  if (!number) return
+  void Linking.openURL(`tel:${number}`)
 }
 
 function mergeIncoming(server: RoutedRequest[], local: RoutedRequest[]) {

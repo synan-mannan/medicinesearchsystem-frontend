@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Animated, Easing, Text, View } from 'react-native'
 import { Redirect } from 'expo-router'
-import { useAuth } from '../src/auth/AuthProvider'
+import { homePath, useAuth } from '../src/auth/AuthProvider'
 import { PulseDot, colors } from '../src/components/ui'
 
 export default function Start() {
@@ -39,5 +39,5 @@ export default function Start() {
     )
   }
   if (!user) return <Redirect href="/login" />
-  return <Redirect href={user.role === 'PHARMACY' ? '/pharmacy' : '/customer'} />
+  return <Redirect href={homePath(user.role)} />
 }

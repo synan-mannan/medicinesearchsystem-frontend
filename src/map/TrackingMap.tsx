@@ -15,6 +15,8 @@ export function TrackingMap({
   route,
   routeError,
   onRetry,
+  fill = false,
+  hideNote = false,
 }: {
   latitude: number
   longitude: number
@@ -22,6 +24,8 @@ export function TrackingMap({
   route: RoutePlan | null
   routeError?: string
   onRetry?: () => void
+  fill?: boolean
+  hideNote?: boolean
 }) {
   const webRef = useRef<WebView>(null)
   const html = useMemo(() => leafletDocument(), [])
@@ -46,7 +50,7 @@ export function TrackingMap({
   }, [payload])
 
   return (
-    <BrutalCard style={styles.wrap}>
+    <BrutalCard style={[styles.wrap, fill && styles.fill]}>
       <LeafletView
         ref={webRef}
         originWhitelist={['*']}
@@ -54,30 +58,33 @@ export function TrackingMap({
         onLoadEnd={() => webRef.current?.injectJavaScript(`window.updateMap && window.updateMap(${payload}); true;`)}
         style={styles.map}
       />
-      <View style={styles.note}>
-        <Text style={styles.noteText}>
-          Green is a full accept. Gold is partial. Rejected pharmacies stay off the map.
-        </Text>
-        {pharmacies.length === 0 ? <Text style={styles.noteSub}>No pharmacy has accepted yet.</Text> : null}
-        {routeError ? (
-          <Text style={[styles.noteSub, { color: colors.terracotta, fontWeight: '800' }]} onPress={onRetry}>
-            {routeError} Tap to retry the road route.
+      {hideNote ? null : (
+        <View style={styles.note}>
+          <Text style={styles.noteText}>
+            Green is a full accept. Gold is partial. Rejected pharmacies stay off the map.
           </Text>
-        ) : null}
-        {route && route.distanceMeters > 0 ? (
-          <View style={styles.routePill}>
-            <Text style={styles.routePillText}>
-              {(route.distanceMeters / 1000).toFixed(1)} KM · {Math.round(route.durationSeconds / 60)} MIN
+          {pharmacies.length === 0 ? <Text style={styles.noteSub}>No pharmacy has accepted yet.</Text> : null}
+          {routeError ? (
+            <Text style={[styles.noteSub, { color: colors.terracotta, fontWeight: '800' }]} onPress={onRetry}>
+              {routeError} Tap to retry the road route.
             </Text>
-          </View>
-        ) : null}
-      </View>
+          ) : null}
+          {route && route.distanceMeters > 0 ? (
+            <View style={styles.routePill}>
+              <Text style={styles.routePillText}>
+                {(route.distanceMeters / 1000).toFixed(1)} KM · {Math.round(route.durationSeconds / 60)} MIN
+              </Text>
+            </View>
+          ) : null}
+        </View>
+      )}
     </BrutalCard>
   )
 }
 
 const styles = StyleSheet.create({
-  wrap: { height: 370, padding: 0, overflow: 'hidden', gap: 0 },
+  wrap: { height: 420, padding: 0, overflow: 'hidden', gap: 0 },
+  fill: { flex: 1, height: undefined, borderWidth: 0, borderRadius: 0 },
   map: { flex: 1, backgroundColor: colors.paper },
   note: {
     borderTopWidth: StyleSheet.hairlineWidth,

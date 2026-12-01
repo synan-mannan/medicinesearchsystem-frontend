@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ScrollView, Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { useQuery } from '@tanstack/react-query'
 import { getMedicineRequests } from '../../src/api/requests'
 import { ApiError } from '../../src/api/http'
+import type { MedicineItem } from '../../src/api/types'
 import {
   AnimatedEntrance,
   Badge,
@@ -17,6 +18,13 @@ import {
 } from '../../src/components/ui'
 
 const filters = ['ALL', 'ACTIVE', 'COMPLETED', 'CLOSED', 'CANCELLED'] as const
+
+function requestTitle(items: MedicineItem[]) {
+  const names = items.map((item) => item.medicineName).filter(Boolean)
+  if (names.length === 0) return 'Request for medicine'
+  if (names.length === 1) return `Request for ${names[0]}`
+  return `Request for ${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
+}
 
 export default function CustomerHome() {
   const router = useRouter()
@@ -89,30 +97,9 @@ export default function CustomerHome() {
           <PressableBrutalCard onPress={() => router.push(`/customer/request/${request.requestId}`)}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
               <Text style={{ fontWeight: '600', fontSize: 15, color: colors.ink, flex: 1, letterSpacing: -0.2 }}>
-                {request.requestNumber ?? `REQ-${request.requestId}`}
+                {requestTitle(request.items)}
               </Text>
-              <Badge value={request.status} />
-            </View>
-
-            <Text style={{ fontSize: 15, fontWeight: '400', color: colors.ink, lineHeight: 22 }}>
-              {request.items.map((item) => `${item.medicineName} × ${item.quantity}`).join(', ') || 'Medicines'}
-            </Text>
-
-            <View
-              style={{
-                flexDirection: 'row',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                borderTopWidth: StyleSheet.hairlineWidth,
-                borderTopColor: colors.subtleLine,
-                paddingTop: 10,
-                marginTop: 2,
-              }}
-            >
-              <Text style={{ color: colors.muted, fontSize: 12 }}>
-                {request.pharmaciesContacted} notified · {request.acceptedPharmacies.length} accepted
-              </Text>
-              <Text style={{ fontSize: 13, fontWeight: '500', color: colors.ink }}>Open</Text>
+              <Badge value={request.status === 'FULFILLED' ? 'COMPLETED' : request.status} />
             </View>
           </PressableBrutalCard>
         </AnimatedEntrance>

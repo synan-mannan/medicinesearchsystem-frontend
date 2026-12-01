@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
-import { useRouter } from 'expo-router'
+import { Redirect, useRouter } from 'expo-router'
 import { registerCustomer, registerPharmacy } from '../src/api/auth'
 import { ApiError } from '../src/api/http'
-import { useAuth } from '../src/auth/AuthProvider'
+import { homePath, useAuth } from '../src/auth/AuthProvider'
 import { usePhoneLocation, validPoint } from '../src/components/useLocation'
 import {
   AnimatedEntrance,
@@ -19,7 +19,7 @@ import {
 } from '../src/components/ui'
 
 export default function RegisterScreen() {
-  const { establish } = useAuth()
+  const { establish, user, ready } = useAuth()
   const router = useRouter()
   const location = usePhoneLocation()
   const [role, setRole] = useState<'CUSTOMER' | 'PHARMACY'>('CUSTOMER')
@@ -37,20 +37,27 @@ export default function RegisterScreen() {
       setError('Password must be at least 12 characters.')
       return
     }
+    if (!form.phone.trim()) {
+      setError('A mobile number is required so you can be called about this request.')
+      return
+    }
     setPending(true)
     setError('')
     try {
       const session = role === 'CUSTOMER'
-        ? await registerCustomer({ name: form.name, email: form.email, password: form.password, latitude: location.point.latitude, longitude: location.point.longitude })
+        ? await registerCustomer({ name: form.name, email: form.email, password: form.password, phone: form.phone, latitude: location.point.latitude, longitude: location.point.longitude })
         : await registerPharmacy({ ...form, latitude: location.point.latitude, longitude: location.point.longitude })
       await establish(session)
-      router.replace(session.role === 'PHARMACY' ? '/pharmacy' : '/customer')
+      router.replace(homePath(session.role))
     } catch (caught) {
       setError(caught instanceof ApiError ? caught.message : 'Registration failed.')
     } finally {
       setPending(false)
     }
   }
+
+  if (!ready) return <View style={{ flex: 1, backgroundColor: colors.paper }} />
+  if (user) return <Redirect href={homePath(user.role)} />
 
   return (
     <ScrollView contentContainerStyle={{ padding: 20, gap: 16, paddingBottom: 40 }}>
@@ -80,9 +87,9 @@ export default function RegisterScreen() {
           <Field label="Name" value={form.name} onChangeText={set('name')} />
           <Field label="Email" value={form.email} onChangeText={set('email')} keyboard="email-address" />
           <Field label="Password" value={form.password} onChangeText={set('password')} secure placeholder="Min. 12 characters" />
+          <Field label="Mobile number" value={form.phone} onChangeText={set('phone')} keyboard="phone-pad" />
           {role === 'PHARMACY' ? (
             <>
-              <Field label="Phone" value={form.phone} onChangeText={set('phone')} />
               <Field label="Address" value={form.address} onChangeText={set('address')} />
               <Field label="City" value={form.city} onChangeText={set('city')} />
               <Field label="State" value={form.state} onChangeText={set('state')} />

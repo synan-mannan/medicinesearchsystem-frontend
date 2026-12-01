@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { Pressable, ScrollView, Text, View } from 'react-native'
-import { Link, useRouter } from 'expo-router'
+import { Link, Redirect, useRouter } from 'expo-router'
 import { login } from '../src/api/auth'
 import { ApiError } from '../src/api/http'
-import { useAuth } from '../src/auth/AuthProvider'
+import { homePath, useAuth } from '../src/auth/AuthProvider'
 import {
   AnimatedEntrance,
   BrutalCard,
@@ -16,7 +16,7 @@ import {
 } from '../src/components/ui'
 
 export default function LoginScreen() {
-  const { establish } = useAuth()
+  const { establish, user, ready } = useAuth()
   const router = useRouter()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -29,13 +29,16 @@ export default function LoginScreen() {
     try {
       const session = await login(email.trim(), password)
       await establish(session)
-      router.replace(session.role === 'PHARMACY' ? '/pharmacy' : '/customer')
+      router.replace(homePath(session.role))
     } catch (caught) {
       setError(caught instanceof ApiError ? caught.message : 'Sign in failed.')
     } finally {
       setPending(false)
     }
   }
+
+  if (!ready) return <View style={{ flex: 1, backgroundColor: colors.paper }} />
+  if (user) return <Redirect href={homePath(user.role)} />
 
   return (
     <ScrollView contentContainerStyle={{ padding: 20, gap: 18, paddingBottom: 40 }}>

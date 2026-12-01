@@ -57,6 +57,7 @@ export function registerCustomer(body: {
   name: string
   email: string
   password: string
+  phone: string
   latitude: number
   longitude: number
 }) {

@@ -1,8 +1,12 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import { currentUser, readStoredSession, storeSession } from '../api/auth'
 import { setUnauthorizedHandler } from '../api/http'
-import type { AuthSession, CurrentUser } from '../api/types'
+import type { AuthSession, CurrentUser, Role } from '../api/types'
 import { realtimeClient } from '../realtime/socket'
+
+export function homePath(role: Role) {
+  return role === 'PHARMACY' ? '/pharmacy' : '/customer'
+}
 
 interface AuthContextValue {
   user: CurrentUser | null
